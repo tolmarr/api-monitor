@@ -1,0 +1,16 @@
+# Local SQLite database
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
