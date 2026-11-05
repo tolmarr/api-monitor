@@ -1,4 +1,4 @@
-# Local SQLite database
+# SQLite database
 *.db
 *.db-wal
 *.db-shm
@@ -12,5 +12,5 @@ __pycache__/
 .venv/
 venv/
 
-# Secrets
+# Environment variables and secrets
 .env
