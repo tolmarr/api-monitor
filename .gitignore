@@ -1,16 +1,15 @@
-# SQLite database
-*.db
-*.db-wal
-*.db-shm
-*.db-journal
-
-# Python cache
 __pycache__/
 *.pyc
-
-# Virtual environments
 .venv/
 venv/
 
-# Environment variables and secrets
+# SQLite
+*.db
+
+# React / Node
+node_modules/
+frontend/dist/
+
+# Environment variables
 .env
+.env.*

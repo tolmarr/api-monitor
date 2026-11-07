@@ -3,7 +3,7 @@ import sqlite3
 connection = sqlite3.connect("monitor.db")
 connection.execute("PRAGMA foreign_keys = ON")
 
-# Table for the different API's we are recording
+# Table for the different API's being recorded
 connection.executescript("""
     CREATE TABLE IF NOT EXISTS endpoints (
         endpoint_id INTEGER PRIMARY KEY,
@@ -35,7 +35,7 @@ def insert_endpoints(urls):
     connection.executemany(
         "INSERT OR IGNORE INTO endpoints (url) VALUES (?)",
         endpoints
-    )
+    ) 
 
     connection.commit()
     connection.close()
@@ -84,3 +84,64 @@ def get_avg_response():
     connection.close()
 
     return results
+
+
+def get_endpoints():
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT endpoint_id, url
+        FROM endpoints
+    """)
+
+    results = cursor.fetchall()
+    connection.close()
+
+    return results
+
+
+def get_measurements(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT *
+        FROM measurements
+        WHERE endpoint_id = ?
+        ORDER BY timestamp DESC, measurement_id DESC
+        LIMIT 100
+    """, (endpoint_id,))
+
+    results = cursor.fetchall()
+    connection.close()
+
+    return results
+
+def get_endpoint_stats(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT 
+            endpoint_id, 
+            ROUND(AVG(response_ms), 2) AS average_time,
+            COUNT(*) total_checks,
+            SUM(
+                CASE WHEN status_code BETWEEN 200 AND 299 THEN 1 ELSE 0 
+            END) AS successful_checks,
+            ROUND(
+                100.0 * SUM(CASE
+                    WHEN status_code BETWEEN 200 AND 299 THEN 1
+                    ELSE 0
+                END) / NULLIF(COUNT(*), 0),
+                2
+            ) AS success_rate
+            FROM measurements
+            WHERE endpoint_id = ?
+            GROUP BY endpoint_id;
+     """, (endpoint_id,))
+
+    results = cursor.fetchone()
+    connection.close()
+    
+    return results
+
+    

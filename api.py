@@ -1,0 +1,65 @@
+from fastapi import FastAPI
+from fastapi import HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from database import get_endpoints
+from database import get_measurements
+from database import get_endpoint_stats
+
+app = FastAPI()
+
+# tells FastAPI to allow GET req from React development server
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+@app.get("/endpoints")
+
+def list_endpoints():
+    results = get_endpoints()
+
+    return [
+         {"endpoint_id": endpoint_id, "url": url}
+         for endpoint_id, url in results
+    ]
+
+
+@app.get("/endpoints/{endpoint_id}/measurements")
+
+def list_measurements(endpoint_id: int):
+    results = get_measurements(endpoint_id)
+
+    return [
+        {"measurement_id": measurement_id, "endpoint_id": endpoint_id,
+            "timestamp": timestamp, "response_ms": response_ms,
+            "status_code": status_code, "error_type": error_type
+         } 
+         for measurement_id, endpoint_id, timestamp, response_ms, 
+            status_code, error_type in results
+    ]
+
+
+@app.get("/endpoints/{endpoint_id}/stats")
+
+def list_endpoint_stats(endpoint_id: int):
+    result = get_endpoint_stats(endpoint_id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No statistics found for this endpoint"
+        )
+
+    endpoint_id, average_response, total_checks, successful_checks, success_rate = result
+
+    return {
+           "endpoint_id": endpoint_id,
+           "average_response": average_response,
+           "total_checks": total_checks,
+           "successful_checks": successful_checks,
+           "success_rate": success_rate
+        }
+
