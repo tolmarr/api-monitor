@@ -5,7 +5,6 @@ from database import insert_endpoints, insert_measurement
 urls = ["https://open.spotify.com", "https://googleapis.com", "https://api.github.com", "https://api.epicgames.dev"]
 insert_endpoints(urls)
 
-
 while True:
     for url in urls:
         try:    
