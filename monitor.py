@@ -1,15 +1,15 @@
 import requests
 import time
-from database import insert_endpoints, insert_measurement
-
-urls = ["https://open.spotify.com", "https://googleapis.com", "https://api.github.com", "https://api.epicgames.dev"]
-insert_endpoints(urls)
+from database import get_endpoints, insert_measurement
 
 while True:
-    for url in urls:
-        try:    
+    endpoints = get_endpoints()
+
+    for endpoint_id, url in endpoints:
+        try:
             response = requests.get(url, timeout=10)
             response_ms = response.elapsed.total_seconds() * 1000
+
             print(f"{url} | Status: {response.status_code} | {response_ms:.2f} ms")
             insert_measurement(url, response_ms, response.status_code, None)
 

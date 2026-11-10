@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import "./App.css";
 import {
   LineChart,
   Line,
@@ -20,12 +21,25 @@ function App() {
 
   const [measurements, setMeasurements] = useState([]);
 
+  const [showMeasurements, setShowMeasurements] = useState(false);
+
   // retrieves list of monitored endpoints
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/endpoints")
-      .then(response => response.json())
-      .then(data => setEndpoints(data))
-      .catch(error => console.error("Error fetching endpoints:", error));
+    const fetchEndpoints = () => {
+      fetch("http://127.0.0.1:8000/endpoints")
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => setEndpoints(data))
+        .catch(error => console.error("Error fetching endpoints:", error));
+    };
+
+    fetchEndpoints();
+    const interval = setInterval(fetchEndpoints, 60000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -72,8 +86,31 @@ function App() {
   const interval = setInterval(fetchMeasurements, 60000);
   return () => clearInterval(interval);
 
-},[selectedEndpoint]);
+  },[selectedEndpoint]);
 
+  const latestMeasurement = measurements[0];
+  const lastChecked = latestMeasurement
+  ? new Date(
+      latestMeasurement.timestamp.replace(" ", "T") + "Z"
+    ).toLocaleString()
+  : "No checks yet";
+
+  let endpointStatus = "UNKNOWN";
+
+  if (latestMeasurement) {
+    if (latestMeasurement.error_type) {
+      endpointStatus = "DOWN";
+    } else if (
+      latestMeasurement.status_code >= 200 &&
+      latestMeasurement.status_code < 300
+    ) {
+      endpointStatus = "UP";
+    } else if (latestMeasurement.status_code >= 500) {
+      endpointStatus = "DOWN";
+    } else {
+      endpointStatus = "HTTP ERROR";
+    }
+  }
 
   // we go through each element in measurements and add 'time'
   const chartData = [...measurements]
@@ -84,72 +121,148 @@ function App() {
   }));
 
   return (
-    <div>
-      <h1>API Monitoring Dashboard</h1>
-
-      <h2>Monitored Endpoints</h2>
-
-      <select
-        value={selectedEndpoint}
-        // onChange runs when user changes dropdown selection
-        // event contains info on what happend
-        // event.target refers to dropdown element
-        // event.target.value retrives the selected options value
-        // setSelectedEndpoint saves that value in React's state
-        onChange={(event) => setSelectedEndpoint(event.target.value)}
-      >
-        
-        <option value="">Select an endpoint</option>
-
-        {endpoints.map(endpoint => (
-          <option key={endpoint.endpoint_id} value={endpoint.endpoint_id}>
-            {endpoint.url}  
-          </option>
-        ))}
-      </select>
-
-      <p>Selected endpoint ID: {selectedEndpoint}</p>
-      {stats && (
+    <div className = "dasboard">
+      <header className = "dashboard-content">
         <div>
-          <h2>Endpoint Statistics</h2>
-
-          <p>Average Response Time: {stats.average_response} ms</p>
-          <p>Total Checks: {stats.total_checks}</p>
-          <p>Successful Checks: {stats.successful_checks}</p>
-          <p>Success Rate: {stats.success_rate}%</p>
+          <h1>API Monitor</h1>
+          <p>Monitor your endpoints and track their performance.</p>
         </div>
-      )}
+      </header>
 
-      {selectedEndpoint && (
-        <div>
-          <h2>Recent Measurements</h2>
+      <main className="dashboard-content">
+        <h2>Overview</h2>
 
-          {measurements.map(measurement => (
-            <p key={measurement.measurement_id}>
-              {measurement.timestamp}: {measurement.response_ms} ms
-            </p>
+      <div className="endpoint-selector">
+        <label htmlFor="endpoint">Monitored Endpoint</label>
+
+        <select
+          id="endpoint"
+          value={selectedEndpoint}
+          onChange={(event) => setSelectedEndpoint(event.target.value)}
+        >
+          <option value="">Select an endpoint</option>
+
+          {endpoints.map(endpoint => (
+            <option key={endpoint.endpoint_id} value={endpoint.endpoint_id}>
+              {endpoint.url}
+            </option>
           ))}
-        </div>
+        </select>
+
+        {selectedEndpoint && (
+          <div className="endpoint-health">
+            <div className={`endpoint-status ${endpointStatus.toLowerCase().replace(" ", "-")}`}>
+              <span className="status-dot"></span>
+              <span>{endpointStatus}</span>
+            </div>
+
+            <span className="http-code">
+              {latestMeasurement?.status_code != null
+                ? `HTTP ${latestMeasurement.status_code}`
+                : "No HTTP response"}
+            </span>
+
+            <span className="last-checked">
+              Last checked: {lastChecked}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {stats && (
+        <section className="statistics">
+          <h2>Endpoint Statistics</h2>
+          <div className="stats-grid">
+            <div className="stat-card">
+              <h3>Average Response Time</h3>
+              <p>{stats.average_response} ms</p>
+            </div>
+
+            <div className="stat-card">
+              <h3>Total Checks</h3>
+              <p>{stats.total_checks}</p>
+            </div>
+
+            <div className="stat-card">
+              <h3>Successful Checks</h3>
+              <p>{stats.successful_checks}</p>
+            </div>
+
+            <div className="stat-card">
+              <h3>Success Rate</h3>
+              <p>{stats.success_rate}</p>
+            </div>
+          </div>
+        </section>
       )}
 
       {selectedEndpoint && (
-        <div>
-          <h2>Response Time History</h2>
+        <section className="chart-section">
+          <div className="chart-header">
+            <h2>Response Time History</h2>
+            <p>Endpoint response time over time</p>
+          </div>
 
-          <div style={{ width: "100%", height: 300 }}>
+          <div className="chart-container">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" />
-                <YAxis />
-                <Tooltip />
-                <Line dataKey="response_ms" stroke="#2563eb" />
+                <CartesianGrid
+                  stroke="#334155"
+                  strokeDasharray="3 3"
+                />
+
+                <XAxis
+                  dataKey="time"
+                  stroke="#94a3b8"
+                />
+
+                <YAxis
+                  stroke="#94a3b8"
+                />
+
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1e293b",
+                    border: "1px solid #334155",
+                    borderRadius: "8px"
+                  }}
+                />
+
+                <Line
+                  type="monotone"
+                  dataKey="response_ms"
+                  stroke="#38bdf8"
+                  strokeWidth={2}
+                  dot={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
+        </section>
+      )}
+
+      {selectedEndpoint && (
+        <section className="measurements-section">
+          <button
+            className="measurements-toggle"
+            onClick={() => setShowMeasurements(prev => !prev)}
+            aria-expanded={showMeasurements}
+          >
+            Recent Measurements {showMeasurements ? "▲" : "▼"}
+          </button>
+
+          {showMeasurements && (
+            <div className="measurements-list">
+              {measurements.map(measurement => (
+                <p key={measurement.measurement_id}>
+                  {measurement.timestamp}: {measurement.response_ms} ms
+                </p>
+              ))}
+            </div>
+          )}
+        </section>
+      )} </main>
         </div>
-)}
-    </div>
   );
 }
 
