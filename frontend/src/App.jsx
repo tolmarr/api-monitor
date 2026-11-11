@@ -23,6 +23,12 @@ function App() {
 
   const [showMeasurements, setShowMeasurements] = useState(false);
 
+  const [newEndpoint, setNewEndpoint] = useState("");
+
+  const [formMessage, setFormMessage] = useState("");
+
+  const [formStatus, setFormStatus] = useState("");
+
   // retrieves list of monitored endpoints
   useEffect(() => {
     const fetchEndpoints = () => {
@@ -80,13 +86,54 @@ function App() {
       .then(response => response.json())
       .then(data => setMeasurements(data))
       .catch(error => console.error("Error fetching measurements:", error));
-  };
+    };
   
   fetchMeasurements();
   const interval = setInterval(fetchMeasurements, 60000);
   return () => clearInterval(interval);
 
   },[selectedEndpoint]);
+
+  const addEndpoint = () => {
+    setFormMessage("");
+    setFormStatus("");
+
+    fetch("http://127.0.0.1:8000/endpoints", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ url: newEndpoint })
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log("Endpoint added:", data);
+        setNewEndpoint("");
+
+        return fetch("http://127.0.0.1:8000/endpoints");
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        setEndpoints(data);
+        setFormMessage("Endpoint added successfully.");
+        setFormStatus("success");
+      })
+      .catch(error => {
+        console.error("Error adding endpoint:", error);
+        setFormMessage("Failed to add endpoint. Please check the URL.");
+        setFormStatus("error");
+      });
+  };
 
   const latestMeasurement = measurements[0];
   const lastChecked = latestMeasurement
@@ -131,6 +178,27 @@ function App() {
 
       <main className="dashboard-content">
         <h2>Overview</h2>
+
+      <div className="add-endpoint">
+        <h3>Add New Endpoint</h3>
+
+        <input
+          type="url"
+          placeholder="https://api.example.com"
+          value={newEndpoint}
+          onChange={(event) => setNewEndpoint(event.target.value)}
+        />
+
+        <button onClick={addEndpoint}>
+          Add Endpoint
+        </button>
+
+        {formMessage && (
+          <p className={`form-message ${formStatus}`}>
+            {formMessage}
+          </p>
+        )}
+      </div>
 
       <div className="endpoint-selector">
         <label htmlFor="endpoint">Monitored Endpoint</label>

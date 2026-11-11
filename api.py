@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi import HTTPException
+from pydantic import BaseModel, HttpUrl
+from database import insert_endpoints
 from fastapi.middleware.cors import CORSMiddleware
 from database import get_endpoints
 from database import get_measurements
@@ -12,9 +14,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:5174"],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+class EndpointCreate(BaseModel):
+    url: HttpUrl
 
 @app.get("/endpoints")
 
@@ -26,6 +31,17 @@ def list_endpoints():
          for endpoint_id, url in results
     ]
 
+@app.post("/endpoints", status_code=201)
+
+def create_endpoint(endpoint: EndpointCreate):
+    url = str(endpoint.url)
+
+    insert_endpoints([url])
+
+    return {
+        "message": "Endpoint registered successfully",
+        "url": url
+    }
 
 @app.get("/endpoints/{endpoint_id}/measurements")
 
