@@ -7,7 +7,8 @@ connection.execute("PRAGMA foreign_keys = ON")
 connection.executescript("""
     CREATE TABLE IF NOT EXISTS endpoints (
         endpoint_id INTEGER PRIMARY KEY,
-        url TEXT NOT NULL UNIQUE
+        url TEXT NOT NULL UNIQUE,
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
     );
 
     CREATE TABLE IF NOT EXISTS measurements (
@@ -92,6 +93,7 @@ def get_endpoints():
     cursor = connection.execute("""
         SELECT endpoint_id, url
         FROM endpoints
+        WHERE is_active = 1
     """)
 
     results = cursor.fetchall()
@@ -99,6 +101,21 @@ def get_endpoints():
 
     return results
 
+def deactivate_endpoint(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute(
+        "UPDATE endpoints SET is_active = 0 WHERE endpoint_id = ?",
+        (endpoint_id,)
+    )
+
+    connection.commit()
+
+    updated_rows = cursor.rowcount
+
+    connection.close()
+
+    return updated_rows > 0
 
 def get_measurements(endpoint_id):
     connection = sqlite3.connect("monitor.db")

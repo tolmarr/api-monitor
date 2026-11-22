@@ -291,3 +291,47 @@
 .form-message.error {
   color: #f87171;
 }
+
+.deactivate-button {
+  background-color: #dc2626;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.deactivate-button:hover {
+  background-color: #b91c1c;
+}
+
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.confirm-deactivation {
+  background-color: white;
+  color: black;
+  padding: 25px;
+  border-radius: 10px;
+}
+
+.yes-deactivation {
+  color: white; 
+  background-color: #0E4D92;
+  border-radius: 6px;
+  outline: none;
+}
+
+
+.no-deactivation {
+  border-radius: 6px;
+  outline: none;
+}

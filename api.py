@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import get_endpoints
 from database import get_measurements
 from database import get_endpoint_stats
+from database import deactivate_endpoint
 
 app = FastAPI()
 
@@ -13,8 +14,8 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:5174"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -79,3 +80,14 @@ def list_endpoint_stats(endpoint_id: int):
            "success_rate": success_rate
         }
 
+@app.patch("/endpoints/{endpoint_id}")
+def deactivate_endpoint_route(endpoint_id: int):
+    success = deactivate_endpoint(endpoint_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    return {"message": "Endpoint deactivated successfully"}

@@ -29,6 +29,8 @@ function App() {
 
   const [formStatus, setFormStatus] = useState("");
 
+  const [showConfirmation, setShowConfirmation] = useState(false);
+
   // retrieves list of monitored endpoints
   useEffect(() => {
     const fetchEndpoints = () => {
@@ -135,6 +137,48 @@ function App() {
       });
   };
 
+  const confirmDeactivation = () => {
+  setShowConfirmation(false);
+  deactivateSelectedEndpoint();
+  };
+
+  const deactivateSelectedEndpoint= () => {
+    fetch(`http://127.0.0.1:8000/endpoints/${selectedEndpoint}`, {
+      method: "PATCH"
+    })
+    .then(response => {
+      if(!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+      }
+
+      return response.json();
+    })
+
+    .then(data => {
+      console.log(data.message);
+
+      setSelectedEndpoint("");
+      setStats(null);
+      setMeasurements([]);
+
+      return fetch("http://127.0.0.1:8000/endpoints");
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+      }
+
+      return response.json();
+    })
+    .then(data => {
+      setEndpoints(data);
+    })
+    .catch(error => {
+      console.error("Error deactivating endpoint:", error);
+    });
+  };
+
+  
   const latestMeasurement = measurements[0];
   const lastChecked = latestMeasurement
   ? new Date(
@@ -216,6 +260,31 @@ function App() {
             </option>
           ))}
         </select>
+
+        {selectedEndpoint && (
+          <button 
+            className = "deactivate-button"
+            onClick = {() => setShowConfirmation(true)}
+          >
+            Deactivate Endpoint
+          </button>
+        )}
+
+        {showConfirmation && (
+          <div className="confirmation-overlay">
+            <div className="confirm-deactivation">
+              <p>Are you sure you want to deactivate this endpoint?</p>
+
+              <button className = "yes-deactivation" onClick = {confirmDeactivation}
+              > Yes </button>
+
+              <button className = "no-deactivation" onClick = {() => setShowConfirmation(false)}
+              > No </button>
+            </div>
+          </div>
+
+          )}
+
 
         {selectedEndpoint && (
           <div className="endpoint-health">
