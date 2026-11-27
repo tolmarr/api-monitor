@@ -330,8 +330,63 @@
   outline: none;
 }
 
-
 .no-deactivation {
   border-radius: 6px;
   outline: none;
+}
+
+.inactive-endpoints {
+  margin-top: 30px;
+  padding: 24px;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+}
+
+.inactive-endpoints h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #f1f5f9;
+}
+
+.inactive-endpoints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inactive-endpoint-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.inactive-endpoint-card span {
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+.reactivate-button {
+  padding: 9px 16px;
+  background-color: #166534;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.reactivate-button:hover {
+  background-color: #15803d;
+}
+
+.no-inactive-endpoints {
+  color: #94a3b8;
+  font-size: 14px;
 }

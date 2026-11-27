@@ -31,6 +31,10 @@ function App() {
 
   const [showConfirmation, setShowConfirmation] = useState(false);
 
+  const [inactiveEndpoints, setInactiveEndpoints] = useState([]);
+
+  const [uptime, setUptime] = useState(null);
+
   // retrieves list of monitored endpoints
   useEffect(() => {
     const fetchEndpoints = () => {
@@ -85,20 +89,65 @@ function App() {
 
     const fetchMeasurements = () => {
       fetch(`http://127.0.0.1:8000/endpoints/${selectedEndpoint}/measurements`)
-      .then(response => response.json())
-      .then(data => setMeasurements(data))
-      .catch(error => console.error("Error fetching measurements:", error));
+        .then(response => response.json())
+        .then(data => setMeasurements(data))
+        .catch(error => console.error("Error fetching measurements:", error));
     };
-  
-  fetchMeasurements();
-  const interval = setInterval(fetchMeasurements, 60000);
-  return () => clearInterval(interval);
 
-  },[selectedEndpoint]);
+    fetchMeasurements();
+    const interval = setInterval(fetchMeasurements, 60000);
+
+    return () => clearInterval(interval);
+
+  }, [selectedEndpoint]);
+
+  useEffect(() => {
+    const fetchInactiveEndpoints = () => {
+      fetch("http://127.0.0.1:8000/endpoints/inactive")
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => setInactiveEndpoints(data))
+        .catch(error => {
+          console.error("Error fetching inactive endpoints:", error);
+        });
+    };
+
+    fetchInactiveEndpoints();
+  }, []);
 
   const addEndpoint = () => {
     setFormMessage("");
     setFormStatus("");
+
+    if (newEndpoint.trim() === "") {
+      setFormMessage("Please enter a URL.");
+      setFormStatus("error");
+      return;
+    }
+
+    const endpointExists = endpoints.some(endpoint => {
+      return newEndpoint.trim() === endpoint.url;
+    });
+
+    if (endpointExists) {
+      setFormMessage("This endpoint is already being monitored.");
+      setFormStatus("error");
+      return;
+    }
+
+    const inactiveEndpointExists = inactiveEndpoints.some(inactiveEndpoint => {
+      return newEndpoint.trim() === inactiveEndpoint.url;
+    });
+
+    if (inactiveEndpointExists) {
+      setFormMessage("This endpoint is already registered. You can reactivate it from Inactive Endpoints.");
+      setFormStatus("error");
+      return;
+    }
 
     fetch("http://127.0.0.1:8000/endpoints", {
       method: "POST",
@@ -161,8 +210,32 @@ function App() {
       setStats(null);
       setMeasurements([]);
 
-      return fetch("http://127.0.0.1:8000/endpoints");
+      // promise all lets you make multiple requests at the same time and waits until both requests finish
+      return Promise.all([
+        fetch("http://127.0.0.1:8000/endpoints"),
+        fetch("http://127.0.0.1:8000/endpoints/inactive")
+      ]);
     })
+    .then(async ([activeResponse, inactiveResponse]) => {
+      if (!activeResponse.ok || !inactiveResponse.ok) {
+        throw new Error("Failed to refresh endpoint lists");
+      }
+
+      const activeData = await activeResponse.json();
+      const inactiveData = await inactiveResponse.json();
+
+      setEndpoints(activeData);
+      setInactiveEndpoints(inactiveData);
+    })
+    .catch(error => {
+      console.error("Error deactivating endpoint:", error);
+    });
+  };
+
+ const reactivateEndpoint = (endpointId) => {
+  fetch(`http://127.0.0.1:8000/endpoints/${endpointId}/reactivate`, {
+    method: "PATCH"
+  })
     .then(response => {
       if (!response.ok) {
         throw new Error(`HTTP error: ${response.status}`);
@@ -171,12 +244,58 @@ function App() {
       return response.json();
     })
     .then(data => {
-      setEndpoints(data);
+      console.log(data.message);
+
+      return Promise.all([
+        fetch("http://127.0.0.1:8000/endpoints"),
+        fetch("http://127.0.0.1:8000/endpoints/inactive")
+      ]);
+    })
+    .then(async ([activeResponse, inactiveResponse]) => {
+      if (!activeResponse.ok || !inactiveResponse.ok) {
+        throw new Error("Failed to refresh endpoint lists");
+      }
+
+      const activeData = await activeResponse.json();
+      const inactiveData = await inactiveResponse.json();
+
+      setEndpoints(activeData);
+      setInactiveEndpoints(inactiveData);
     })
     .catch(error => {
-      console.error("Error deactivating endpoint:", error);
+      console.error("Error reactivating endpoint:", error);
     });
   };
+
+  useEffect(() => {
+    if (!selectedEndpoint) {
+      setUptime(null);
+      return;
+    }
+
+    const fetchUptime = () => {
+      fetch(`http://127.0.0.1:8000/endpoints/${selectedEndpoint}/uptime`)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error: ${response.status}`);
+          }
+
+          return response.json();
+        })
+        .then(data => setUptime(data))
+        .catch(error => {
+          console.error("Error fetching uptime:", error);
+        });
+    };
+
+    fetchUptime();
+
+    const interval = setInterval(fetchUptime, 60000);
+
+    return () => clearInterval(interval);
+
+  }, [selectedEndpoint]);
+  
 
   
   const latestMeasurement = measurements[0];
@@ -212,7 +331,7 @@ function App() {
   }));
 
   return (
-    <div className = "dasboard">
+    <div className = "dashboard">
       <header className = "dashboard-content">
         <div>
           <h1>API Monitor</h1>
@@ -285,7 +404,6 @@ function App() {
 
           )}
 
-
         {selectedEndpoint && (
           <div className="endpoint-health">
             <div className={`endpoint-status ${endpointStatus.toLowerCase().replace(" ", "-")}`}>
@@ -305,6 +423,31 @@ function App() {
           </div>
         )}
       </div>
+
+      <section className="inactive-endpoints">
+        <h2>Inactive Endpoints</h2>
+
+        {inactiveEndpoints.length === 0 ? (
+          <p className="no-inactive-endpoints">
+            No inactive endpoints.
+          </p>
+        ) : (
+          <div className="inactive-endpoints-list">
+            {inactiveEndpoints.map(endpoint => (
+              <div className="inactive-endpoint-card" key={endpoint.endpoint_id}>
+                <span>{endpoint.url}</span>
+
+                <button
+                  className="reactivate-button"
+                  onClick={() => reactivateEndpoint(endpoint.endpoint_id)}
+                >
+                  Reactivate
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {stats && (
         <section className="statistics">
@@ -328,6 +471,24 @@ function App() {
             <div className="stat-card">
               <h3>Success Rate</h3>
               <p>{stats.success_rate}</p>
+            </div>
+
+            <div className="stat-card">
+              <h3>24-Hour Uptime</h3>
+              <p>
+                {uptime?.uptime_24h !== null && uptime?.uptime_24h !== undefined
+                  ? `${uptime.uptime_24h}%`
+                  : "N/A"}
+              </p>
+            </div>
+
+            <div className="stat-card">
+              <h3>7-Day Uptime</h3>
+              <p>
+                {uptime?.uptime_7d !== null && uptime?.uptime_7d !== undefined
+                  ? `${uptime.uptime_7d}%`
+                  : "N/A"}
+              </p>
             </div>
           </div>
         </section>

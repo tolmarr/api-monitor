@@ -7,6 +7,9 @@ from database import get_endpoints
 from database import get_measurements
 from database import get_endpoint_stats
 from database import deactivate_endpoint
+from database import reactivate_endpoint
+from database import get_inactive_endpoints
+from database import get_endpoint_uptime
 
 app = FastAPI()
 
@@ -23,7 +26,6 @@ class EndpointCreate(BaseModel):
     url: HttpUrl
 
 @app.get("/endpoints")
-
 def list_endpoints():
     results = get_endpoints()
 
@@ -32,8 +34,15 @@ def list_endpoints():
          for endpoint_id, url in results
     ]
 
-@app.post("/endpoints", status_code=201)
+@app.get("/endpoints/inactive")
+def list_inactive_endpoints():
+    results = get_inactive_endpoints()
+    return [
+         {"endpoint_id": endpoint_id, "url": url}
+         for endpoint_id, url in results
+    ]
 
+@app.post("/endpoints", status_code=201)
 def create_endpoint(endpoint: EndpointCreate):
     url = str(endpoint.url)
 
@@ -45,7 +54,6 @@ def create_endpoint(endpoint: EndpointCreate):
     }
 
 @app.get("/endpoints/{endpoint_id}/measurements")
-
 def list_measurements(endpoint_id: int):
     results = get_measurements(endpoint_id)
 
@@ -60,7 +68,6 @@ def list_measurements(endpoint_id: int):
 
 
 @app.get("/endpoints/{endpoint_id}/stats")
-
 def list_endpoint_stats(endpoint_id: int):
     result = get_endpoint_stats(endpoint_id)
 
@@ -91,3 +98,25 @@ def deactivate_endpoint_route(endpoint_id: int):
         )
 
     return {"message": "Endpoint deactivated successfully"}
+
+@app.patch("/endpoints/{endpoint_id}/reactivate")
+def reactivate_endpoint_route(endpoint_id: int):
+    success = reactivate_endpoint(endpoint_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    return {"message":"Endpoint reactivated successfully"}
+
+@app.get("/endpoints/{endpoint_id}/uptime")
+def endpoint_uptime(endpoint_id: int):
+    uptime_24h = get_endpoint_uptime(endpoint_id, "24h")
+    uptime_7d = get_endpoint_uptime(endpoint_id, "7d")
+
+    return {
+        "uptime_24h": uptime_24h,
+        "uptime_7d": uptime_7d
+    }

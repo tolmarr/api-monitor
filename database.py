@@ -101,6 +101,20 @@ def get_endpoints():
 
     return results
 
+def get_inactive_endpoints():
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT endpoint_id, url
+        FROM endpoints
+        WHERE is_active = 0
+    """)
+
+    results = cursor.fetchall()
+    connection.close()
+
+    return results
+
 def deactivate_endpoint(endpoint_id):
     connection = sqlite3.connect("monitor.db")
 
@@ -117,6 +131,22 @@ def deactivate_endpoint(endpoint_id):
 
     return updated_rows > 0
 
+def reactivate_endpoint(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute(
+        "UPDATE endpoints SET is_active = 1 WHERE endpoint_id = ?",
+        (endpoint_id,)
+    )
+
+    connection.commit()
+
+    updated_rows = cursor.rowcount
+
+    connection.close()
+
+    return updated_rows > 0 # change?
+
 def get_measurements(endpoint_id):
     connection = sqlite3.connect("monitor.db")
 
@@ -132,6 +162,44 @@ def get_measurements(endpoint_id):
     connection.close()
 
     return results
+
+def get_endpoint_uptime(endpoint_id, period):
+    if period == "24h":
+        time_modifier = "-24 hours"
+    elif period == "7d":
+        time_modifier = "-7 days"
+    else:
+        raise ValueError("Invalid uptime period")
+
+    connection = sqlite3.connect("monitor.db")
+
+    result = connection.execute("""
+        SELECT
+            COUNT(*),
+            SUM(
+                CASE
+                    WHEN error_type IS NULL
+                    AND status_code >= 200
+                    AND status_code < 300
+                    THEN 1
+                    ELSE 0
+                END
+            )
+        FROM measurements
+        WHERE endpoint_id = ?
+        AND timestamp >= datetime('now', ?)
+    """, (endpoint_id, time_modifier)).fetchone()
+
+    connection.close()
+
+    total_checks, successful_checks = result
+
+    if total_checks == 0:
+        return None
+
+    uptime = (successful_checks / total_checks) * 100
+
+    return round(uptime, 2)
 
 def get_endpoint_stats(endpoint_id):
     connection = sqlite3.connect("monitor.db")
