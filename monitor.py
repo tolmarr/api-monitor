@@ -1,6 +1,6 @@
 import requests
 import time
-from database import get_endpoints, insert_measurement
+from database import get_endpoints, insert_measurement, deactivate_endpoint
 
 while True:
     endpoints = get_endpoints()

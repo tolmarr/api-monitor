@@ -2,7 +2,6 @@ import sqlite3
 import csv
 from pathlib import Path
 
-
 project_directory = Path(__file__).resolve().parent.parent
 
 connection = sqlite3.connect(project_directory / "monitor.db")
@@ -28,4 +27,13 @@ cursor.execute("""
 measurements = cursor.fetchall()
 
 connection.close()
+
+
+with open(project_directory/"ml"/"data"/'raw_measurements.csv', 'w', newline="") as new_file:
+    csv_writer = csv.writer(new_file)
+
+    headers = ['measurement_id', 'endpoint_id', 'url', 'timestamp', 'response_ms', 'status_code', 'error_type']
+    csv_writer.writerow(headers)
+    for line in measurements:
+        csv_writer.writerow(line)
 
