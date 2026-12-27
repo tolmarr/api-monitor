@@ -163,6 +163,7 @@ def get_measurements(endpoint_id):
 
     return results
 
+
 def get_endpoint_uptime(endpoint_id, period):
     if period == "24h":
         time_modifier = "-24 hours"
@@ -229,4 +230,31 @@ def get_endpoint_stats(endpoint_id):
     
     return results
 
+
+
+def get_dates(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+    cursor = connection.execute("""
+        SELECT DISTINCT DATE(timestamp) AS date_only
+        FROM measurements
+        WHERE endpoint_id = ?
+        ORDER BY timestamp DESC
+    """, (endpoint_id,))
+
+    results = cursor.fetchall()
+    connection.close()
+    return results
+
+def get_date_measurements(endpoint_id, date):
+    connection = sqlite3.connect("monitor.db")
     
+    cursor = connection.execute("""
+        SELECT *
+        FROM measurements
+        WHERE endpoint_id = ? AND DATE(timestamp) = ?
+        ORDER BY timestamp ASC
+    """, (endpoint_id, date))
+
+    results = cursor.fetchall()
+    connection.close()
+    return results

@@ -10,6 +10,8 @@ from database import deactivate_endpoint
 from database import reactivate_endpoint
 from database import get_inactive_endpoints
 from database import get_endpoint_uptime
+from database import get_dates
+from database import get_date_measurements
 
 app = FastAPI()
 
@@ -120,3 +122,25 @@ def endpoint_uptime(endpoint_id: int):
         "uptime_24h": uptime_24h,
         "uptime_7d": uptime_7d
     }
+
+
+@app.get("/endpoints/{endpoint_id}/dates")
+def list_dates(endpoint_id: int):
+    result = get_dates(endpoint_id)
+    return [
+        date_only[0]
+        for date_only in result
+    ]
+
+
+@app.get("/endpoints/{endpoint_id}/measurements/{date}")
+def list_date_measurements(endpoint_id: int, date: str):
+    result = get_date_measurements(endpoint_id, date)
+    return [
+        {"measurement_id": measurement_id, "endpoint_id": endpoint_id,
+            "timestamp": timestamp, "response_ms": response_ms,
+            "status_code": status_code, "error_type": error_type
+        } 
+            for measurement_id, endpoint_id, timestamp, response_ms, 
+            status_code, error_type in result
+    ]

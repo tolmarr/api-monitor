@@ -35,6 +35,16 @@ function App() {
 
   const [uptime, setUptime] = useState(null);
 
+  const [dates, setDates] = useState([]);
+
+  const [showDates, setShowDates] = useState(false);
+
+  const [historicalMeasurements, setHistoricalMeasurements] = useState([]);
+
+  const [selectedDate, setSelectedDate] = useState("");
+
+  const [timeRange, setTimeRange] = useState("1 hour");
+
   // retrieves list of monitored endpoints
   useEffect(() => {
     const fetchEndpoints = () => {
@@ -96,6 +106,26 @@ function App() {
 
     fetchMeasurements();
     const interval = setInterval(fetchMeasurements, 60000);
+
+    return () => clearInterval(interval);
+
+  }, [selectedEndpoint]);
+
+  useEffect(() => {
+    if (selectedEndpoint === "") {
+      setDates([]);
+      return;
+    }
+
+    const fetchDates= () => {
+      fetch(`http://127.0.0.1:8000/endpoints/${selectedEndpoint}/dates`)
+        .then(response => response.json())
+        .then(data => setDates(data))
+        .catch(error => console.error("Error fetching dates:", error));
+    };
+
+    fetchDates();
+    const interval = setInterval(fetchDates, 60000);
 
     return () => clearInterval(interval);
 
@@ -362,7 +392,8 @@ function App() {
           </p>
         )}
       </div>
-
+      
+      {/*Select an endpoint*/}
       <div className="endpoint-selector">
         <label htmlFor="endpoint">Monitored Endpoint</label>
 
@@ -379,7 +410,8 @@ function App() {
             </option>
           ))}
         </select>
-
+        
+        {/*Deactivate endpoint button*/}
         {selectedEndpoint && (
           <button 
             className = "deactivate-button"
@@ -389,6 +421,7 @@ function App() {
           </button>
         )}
 
+        {/*Confirmation to deactivate endpoint*/}
         {showConfirmation && (
           <div className="confirmation-overlay">
             <div className="confirm-deactivation">
@@ -403,7 +436,8 @@ function App() {
           </div>
 
           )}
-
+          
+        {/*Endpoint health and http status*/}
         {selectedEndpoint && (
           <div className="endpoint-health">
             <div className={`endpoint-status ${endpointStatus.toLowerCase().replace(" ", "-")}`}>
@@ -423,7 +457,8 @@ function App() {
           </div>
         )}
       </div>
-
+      
+      {/*Inactive endpoints box*/}
       <section className="inactive-endpoints">
         <h2>Inactive Endpoints</h2>
 
@@ -449,6 +484,7 @@ function App() {
         )}
       </section>
 
+      {/*All stat cards section*/}
       {stats && (
         <section className="statistics">
           <h2>Endpoint Statistics</h2>
@@ -494,6 +530,7 @@ function App() {
         </section>
       )}
 
+      {/*Recent 100 measurements graph*/}
       {selectedEndpoint && (
         <section className="chart-section">
           <div className="chart-header">
@@ -539,6 +576,7 @@ function App() {
         </section>
       )}
 
+      {/*Recent measurements dropdown*/}
       {selectedEndpoint && (
         <section className="measurements-section">
           <button
@@ -559,8 +597,35 @@ function App() {
             </div>
           )}
         </section>
-      )} </main>
-        </div>
+      )} 
+
+      {/*Date selection dropdown*/}
+      {selectedEndpoint && (
+        <section className="date-section">
+          <button
+            className="date-toggle"
+            onClick={() => setShowDates(prev => !prev)}
+            aria-expanded={showDates}
+          >
+            Dates {showDates ? "▲" : "▼"}
+          </button>
+
+          {showDates && (
+            <div className="dates-list">
+              {dates.map(date => (
+                <button
+                  key={date}
+                  onClick={() => setSelectedDate(date)}
+                >
+                  {date}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      </main>
+    </div>
   );
 }
 

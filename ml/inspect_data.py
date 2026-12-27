@@ -2,7 +2,7 @@ import pandas as pd
 from pathlib import Path
 
 project_directory = Path(__file__).resolve().parent.parent
-df = pd.read_csv(project_directory/"ml"/"data"/"raw_measurements.csv")
+df = pd.read_csv(project_directory/"ml"/"data"/"combined_measurements.csv")
 
 def average_response():
     print("Average response times:")
@@ -70,6 +70,7 @@ def summarize():
         print(f"\nEndpoint {endpoint_id}: 5 fastest and 5 slowest")
         print(group.nsmallest(5, "response_ms"))
         print(group.nlargest(5, "response_ms"))
+
     df["failed"] = df["response_ms"].isna()
 
     print(df["failed"].sum())
@@ -83,15 +84,27 @@ def summarize():
 
     print(slow["endpoint_id"].value_counts())
     print(slow["timestamp"].dt.floor("h").value_counts().head(10))
+
+    filtered_times = df[df["timestamp"].str.startswith("2026-12-16 23:4", na=False)].groupby("endpoint_id")
+    for endpoint_id, group in filtered_times:
+        print(endpoint_id)
+        print(group)
+
+    
+    
+
+
+
+
 def main():
     
     print(df.shape)
 
-    average_response()
-    median_response()
-    quartile_measurements()
-    five_smallest_largest()
-    connection_errors()
+    #average_response()
+    #median_response()
+    #quartile_measurements()
+    #five_smallest_largest()
+    #connection_errors()
     summarize()
     
 if __name__ == "__main__":
