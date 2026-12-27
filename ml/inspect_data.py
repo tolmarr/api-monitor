@@ -3,6 +3,8 @@ from pathlib import Path
 
 project_directory = Path(__file__).resolve().parent.parent
 df = pd.read_csv(project_directory/"ml"/"data"/"combined_measurements.csv")
+df["timestamp"] = pd.to_datetime(df["timestamp"])
+df = df.sort_values("timestamp").reset_index(drop=True)
 
 def average_response():
     print("Average response times:")
@@ -85,27 +87,50 @@ def summarize():
     print(slow["endpoint_id"].value_counts())
     print(slow["timestamp"].dt.floor("h").value_counts().head(10))
 
-    filtered_times = df[df["timestamp"].str.startswith("2026-12-16 23:4", na=False)].groupby("endpoint_id")
+    filtered_times = df[
+        df["timestamp"].dt.strftime("%Y-%m-%d %H:%M").str.startswith("2026-12-16 23:4")
+    ].groupby("endpoint_id")
+
     for endpoint_id, group in filtered_times:
         print(endpoint_id)
         print(group)
 
     
+def relative_latency():
+    df["relative_latency"] = df["response_ms"] / df.groupby("endpoint_id")["response_ms"].transform("median")
+    print(df[["endpoint_id", "response_ms", "relative_latency"]].head())
+    print(df["relative_latency"].isna().sum())
+
+def recent_avg():
+    past_100_avg = (
+    df.groupby('endpoint_id')['response_ms']
+    .transform(lambda x: x.shift(1).rolling(100, min_periods=1).mean())
+    )
+
+    df["recent_avg"] = past_100_avg
+    df["recent_avg"] = df["recent_avg"].fillna(df["response_ms"])
+
     
+    print(df[["endpoint_id", "timestamp", "response_ms", "recent_avg"]].head(10))
 
-
-
+def recent_relative_latency():
+    df["recent_relative_latency"] = df["response_ms"] / df["recent_avg"]
+    print(df[["endpoint_id", "timestamp", "response_ms", "recent_avg", "recent_relative_latency"]].head(10))
 
 def main():
     
     print(df.shape)
+   
 
     #average_response()
     #median_response()
     #quartile_measurements()
     #five_smallest_largest()
     #connection_errors()
-    summarize()
+    #summarize()
+    relative_latency()
+    recent_avg()
+    recent_relative_latency()
     
 if __name__ == "__main__":
     main()
