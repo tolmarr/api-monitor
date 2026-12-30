@@ -164,6 +164,24 @@ def get_measurements(endpoint_id):
     return results
 
 
+def get_oldest_measurements(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT *
+        FROM measurements
+        WHERE endpoint_id = ?
+        AND response_ms IS NOT NULL
+        ORDER BY timestamp ASC, measurement_id ASC
+        LIMIT 100
+    """, (endpoint_id,))
+
+    results = cursor.fetchall()
+    connection.close()
+
+    return results
+
+
 def get_endpoint_uptime(endpoint_id, period):
     if period == "24h":
         time_modifier = "-24 hours"

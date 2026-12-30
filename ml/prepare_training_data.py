@@ -1,5 +1,15 @@
 import pandas as pd
 from pathlib import Path
+import csv
+
+def get_endpoint_median(endpoint_id):
+    try:
+        endpoint_medians = train_df.groupby("endpoint_id")["response_ms"].median()
+        return endpoint_medians[endpoint_id]
+    except KeyError:
+        return -1
+
+
 
 project_directory = Path(__file__).resolve().parent.parent
 df = pd.read_csv(project_directory/"ml"/"data"/"combined_measurements.csv")
@@ -21,15 +31,6 @@ split_index = int(len(df) * 0.8)
 # Split chronologically
 train_df = df.iloc[:split_index].copy()
 test_df = df.iloc[split_index:].copy()
-
-print("Training shape:", train_df.shape)
-print("Testing shape:", test_df.shape)
-
-print("Training date range:")
-print(train_df["timestamp"].min(), "to", train_df["timestamp"].max())
-
-print("Testing date range:")
-print(test_df["timestamp"].min(), "to", test_df["timestamp"].max())
 
 
 # features
@@ -78,11 +79,18 @@ features = [
     "response_ms",
     "relative_latency",
     "recent_avg",
-    "recent_relative_latency"
+    "recent_relative_latency",
+    "endpoint_id",
+    "timestamp"
 ]
 
 X_train = train_df[features]
 X_test = test_df[features]
+
+X_train.to_csv(project_directory/"ml"/"data"/"training_measurements.csv", index=False)
+X_test.to_csv(project_directory/"ml"/"data"/"testing_measurements.csv", index=False)
+
+
 
 print("X_train:", X_train.shape)
 print("X_test:", X_test.shape)
