@@ -22,7 +22,12 @@ iso_forest = IsolationForest(contamination=0.05, random_state=42)
 iso_forest.fit(X_train)
 test_df["anomaly"] = iso_forest.predict(X_test)
     
-joblib.dump(iso_forest, "model_joblib")
+medians = train_df.groupby("endpoint_id")["response_ms"].median().to_dict()
+
+joblib.dump(
+    {"model": iso_forest, "medians": medians},
+    project_directory/"ml"/"model.joblib",
+)
 
 
     

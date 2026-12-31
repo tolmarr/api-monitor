@@ -18,6 +18,7 @@ connection.executescript("""
         response_ms REAL,
         status_code INTEGER,
         error_type TEXT,
+        anomaly_value INTEGER,
 
         FOREIGN KEY (endpoint_id) REFERENCES endpoints(endpoint_id)
     );
@@ -42,7 +43,7 @@ def insert_endpoints(urls):
     connection.close()
 
 
-def insert_measurement(url, response_ms, status_code, error_type):
+def insert_measurement(url, response_ms, status_code, error_type, anomaly_value):
     connection = sqlite3.connect("monitor.db")
 
     cursor = connection.execute("SELECT endpoint_id from endpoints WHERE url = ?", (url,))
@@ -53,16 +54,17 @@ def insert_measurement(url, response_ms, status_code, error_type):
         raise ValueError(f"Endpoint not found: {url}")
     endpoint_id = result[0] # 0 index is the index of endpoint_id
 
-    measurement = (endpoint_id, response_ms, status_code, error_type)
+    measurement = (endpoint_id, response_ms, status_code, error_type, anomaly_value)
 
     connection.execute("""
         INSERT INTO measurements (
             endpoint_id,
             response_ms,
             status_code,
-            error_type
+            error_type,
+            anomaly_value
         )     
-        VALUES (?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?)
     """, measurement)
 
     connection.commit()
@@ -154,6 +156,23 @@ def get_measurements(endpoint_id):
         SELECT *
         FROM measurements
         WHERE endpoint_id = ?
+        ORDER BY timestamp DESC, measurement_id DESC
+        LIMIT 100
+    """, (endpoint_id,))
+
+    results = cursor.fetchall()
+    connection.close()
+
+    return results
+
+def get_successful_measurements(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+        SELECT *
+        FROM measurements
+        WHERE endpoint_id = ?
+        AND response_ms IS NOT NULL
         ORDER BY timestamp DESC, measurement_id DESC
         LIMIT 100
     """, (endpoint_id,))
