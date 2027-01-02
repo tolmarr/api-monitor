@@ -13,9 +13,9 @@ while True:
         
             response_ms = response.elapsed.total_seconds() * 1000
 
-            print(f"{url} | Status: {response.status_code} | {response_ms:.2f} ms")
-            
             anomaly_value = predict(endpoint_id, response_ms)
+
+            print(f"{url} | Status: {response.status_code} | {response_ms:.2f} ms | {anomaly_value}")
             
             insert_measurement(url, response_ms, response.status_code, None, anomaly_value)
 

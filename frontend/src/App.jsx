@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import {Routes, Route, useNavigate} from "react-router"
 import "./App.css";
+import Inspect from "./anomalies";
 import {
   LineChart,
   Line,
@@ -10,7 +12,7 @@ import {
   ResponsiveContainer
 } from "recharts";
 
-function App() {
+function Home() {
   // endpoints stores the list of AVAILABLE endpoints
   const [endpoints, setEndpoints] = useState([]);
   // selectedEndpoint stores the id of endpoint the user selects
@@ -44,6 +46,8 @@ function App() {
   const [selectedDate, setSelectedDate] = useState("");
 
   const [timeRange, setTimeRange] = useState("1 hour");
+
+  const navigate = useNavigate()
 
   // retrieves list of monitored endpoints
   useEffect(() => {
@@ -397,19 +401,16 @@ function App() {
       <div className="endpoint-selector">
         <label htmlFor="endpoint">Monitored Endpoint</label>
 
-        <select
-          id="endpoint"
-          value={selectedEndpoint}
-          onChange={(event) => setSelectedEndpoint(event.target.value)}
-        >
-          <option value="">Select an endpoint</option>
-
-          {endpoints.map(endpoint => (
-            <option key={endpoint.endpoint_id} value={endpoint.endpoint_id}>
-              {endpoint.url}
-            </option>
+        
+          <h2>Endpoints</h2>
+          {endpoints.map((endpoint) => (
+            <button className="endpoint-list" onClick={() => setSelectedEndpoint(endpoint.endpoint_id)}>
+                {endpoint.url}
+            </button>
           ))}
-        </select>
+        
+
+        
         
         {/*Deactivate endpoint button*/}
         {selectedEndpoint && (
@@ -508,7 +509,6 @@ function App() {
               <h3>Success Rate</h3>
               <p>{stats.success_rate}</p>
             </div>
-
             <div className="stat-card">
               <h3>24-Hour Uptime</h3>
               <p>
@@ -526,6 +526,11 @@ function App() {
                   : "N/A"}
               </p>
             </div>
+
+           <button className="stat-card" onClick={() => navigate("/anomalies/"+selectedEndpoint)}>
+                <h3>Anomalies Found</h3>
+                <p>{stats.anomaly_value}</p>
+            </button> 
           </div>
         </section>
       )}
@@ -629,4 +634,11 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home/>}/>
+      <Route path="/anomalies/:id" element={<Inspect/>} />
+    </Routes>
+  )
+}

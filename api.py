@@ -12,6 +12,7 @@ from database import get_inactive_endpoints
 from database import get_endpoint_uptime
 from database import get_dates
 from database import get_date_measurements
+from database import get_anomalies
 
 app = FastAPI()
 
@@ -62,10 +63,10 @@ def list_measurements(endpoint_id: int):
     return [
         {"measurement_id": measurement_id, "endpoint_id": endpoint_id,
             "timestamp": timestamp, "response_ms": response_ms,
-            "status_code": status_code, "error_type": error_type
+            "status_code": status_code, "error_type": error_type, "anomaly_value": anomaly_value
          } 
          for measurement_id, endpoint_id, timestamp, response_ms, 
-            status_code, error_type in results
+            status_code, error_type, anomaly_value in results
     ]
 
 
@@ -79,14 +80,15 @@ def list_endpoint_stats(endpoint_id: int):
             detail="No statistics found for this endpoint"
         )
 
-    endpoint_id, average_response, total_checks, successful_checks, success_rate = result
+    endpoint_id, average_response, total_checks, successful_checks, success_rate, anomaly_value = result
 
     return {
            "endpoint_id": endpoint_id,
            "average_response": average_response,
            "total_checks": total_checks,
            "successful_checks": successful_checks,
-           "success_rate": success_rate
+           "success_rate": success_rate,
+           "anomaly_value": anomaly_value
         }
 
 @app.patch("/endpoints/{endpoint_id}")
@@ -123,7 +125,6 @@ def endpoint_uptime(endpoint_id: int):
         "uptime_7d": uptime_7d
     }
 
-
 @app.get("/endpoints/{endpoint_id}/dates")
 def list_dates(endpoint_id: int):
     result = get_dates(endpoint_id)
@@ -131,7 +132,6 @@ def list_dates(endpoint_id: int):
         date_only[0]
         for date_only in result
     ]
-
 
 @app.get("/endpoints/{endpoint_id}/measurements/{date}")
 def list_date_measurements(endpoint_id: int, date: str):
@@ -143,4 +143,16 @@ def list_date_measurements(endpoint_id: int, date: str):
         } 
             for measurement_id, endpoint_id, timestamp, response_ms, 
             status_code, error_type in result
+    ]
+
+@app.get("/endpoints/{endpoint_id}/anomalies")
+def list_anomalies(endpoint_id: int):
+    result = get_anomalies(endpoint_id)
+    return [
+        {"measurement_id": measurement_id, "endpoint_id": endpoint_id,
+                    "timestamp": timestamp, "response_ms": response_ms,
+                    "status_code": status_code, "error_type": error_type, "anomaly_value": anomaly_value
+        } 
+            for measurement_id, endpoint_id, timestamp, response_ms, 
+            status_code, error_type, anomaly_value in result
     ]

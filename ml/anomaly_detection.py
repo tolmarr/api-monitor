@@ -18,7 +18,7 @@ features = [
 X_train = train_df[features]
 X_test = test_df[features]
 
-iso_forest = IsolationForest(contamination=0.05, random_state=42)
+iso_forest = IsolationForest(contamination=0.05, random_state=42) 
 iso_forest.fit(X_train)
 test_df["anomaly"] = iso_forest.predict(X_test)
     

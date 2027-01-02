@@ -256,7 +256,10 @@ def get_endpoint_stats(endpoint_id):
                     ELSE 0
                 END) / NULLIF(COUNT(*), 0),
                 2
-            ) AS success_rate
+            ) AS success_rate,
+            SUM(
+                CASE WHEN anomaly_value IS -1 THEN 1 ELSE 0
+            END) AS anomaly_value
             FROM measurements
             WHERE endpoint_id = ?
             GROUP BY endpoint_id;
@@ -295,3 +298,18 @@ def get_date_measurements(endpoint_id, date):
     results = cursor.fetchall()
     connection.close()
     return results
+
+def get_anomalies(endpoint_id):
+    connection = sqlite3.connect("monitor.db")
+
+    cursor = connection.execute("""
+    SELECT *
+    FROM measurements
+    WHERE endpoint_id = ?
+    AND anomaly_value = -1
+    ORDER BY timestamp ASC
+    """, (endpoint_id,))
+
+    result = cursor.fetchall()
+    connection.close()
+    return result
